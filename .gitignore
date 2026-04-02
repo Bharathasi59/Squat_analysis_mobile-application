@@ -1,0 +1,29 @@
+# Python environments
+.venv/
+venv/
+env/
+envf/
+.env/
+# Python cache
+__pycache__/
+*.pyc
+
+# ML models
+*.pkl
+*.pt
+
+# Flutter
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Environment variables
+.env

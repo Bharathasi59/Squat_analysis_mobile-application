@@ -1,0 +1,1 @@
+# Squat_analysis_mobile-application
