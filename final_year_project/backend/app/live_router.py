@@ -40,7 +40,9 @@ _counter     = SquatCounter()
 def get_model():
     global _squat_model
     if _squat_model is None:
-        with open("app/models/squat_model.pkl", "rb") as f:
+        import os
+        BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(BASE_DIR, "app", "models", "squat_model.pkl"), "rb") as f:
             _squat_model = pickle.load(f)
         logger.info("Squat model loaded.")
     return _squat_model

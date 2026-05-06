@@ -36,7 +36,8 @@ _pose        = None
 def get_model():
     global _squat_model
     if _squat_model is None:
-        path = "app/models/squat_model.pkl"
+        BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        path = os.path.join(BASE_DIR, "app", "models", "squat_model.pkl")
         if not os.path.exists(path):
             raise RuntimeError(f"Model not found at {path}")
         with open(path, "rb") as f:

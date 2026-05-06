@@ -1,4 +1,5 @@
 import logging
+import os
 import pickle
  
 from fastapi import APIRouter, HTTPException
@@ -9,8 +10,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
  
 # ── Groq client — exactly as your original code ────────────────────────────────
-client = Groq(api_key="gsk_gCuhqiwgj#########################################")
- 
+client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 # ── System prompts ─────────────────────────────────────────────────────────────
 SYSTEM_PROMPTS = {
     "nutrition": (

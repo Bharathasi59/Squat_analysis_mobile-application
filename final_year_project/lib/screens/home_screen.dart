@@ -4,39 +4,40 @@ import 'live_camera.dart';
 import 'upload_video.dart';
 import 'nutrition_chat.dart';
 import 'rehab_chat.dart';
- 
+import 'settings_screen.dart';
+import 'progress_screen.dart'; // ← added
+
 // ─────────────────────────────────────────────────────────────────────────────
 // HomeScreen — bottom nav shell
 // ─────────────────────────────────────────────────────────────────────────────
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
- 
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
- 
+
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   String _chatType = 'nutrition';
- 
-  // ✅ switchTab is defined HERE inside State — passed down as a callback
+
   void _switchTab(int index, {String? chatType}) {
     setState(() {
       _tab = index;
       if (chatType != null) _chatType = chatType;
     });
   }
- 
+
   @override
   Widget build(BuildContext context) {
     final pages = [
-      // Pass switchTab as callback — no ancestor lookup needed
       _Dashboard(onNavigate: _switchTab),
       const LiveCamera(),
       const UploadVideo(),
       _ChatShell(chatType: _chatType),
+      const ProgressScreen(), // ← added (index 4)
     ];
- 
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: IndexedStack(index: _tab, children: pages),
@@ -47,25 +48,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
- 
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Bottom navigation bar
 // ─────────────────────────────────────────────────────────────────────────────
 class _BottomBar extends StatelessWidget {
   final int current;
   final ValueChanged<int> onTap;
- 
+
   const _BottomBar({required this.current, required this.onTap});
- 
+
   @override
   Widget build(BuildContext context) {
     const items = [
-      _NavItem(Icons.home_rounded,        Icons.home_outlined,       'Home'),
-      _NavItem(Icons.videocam_rounded,    Icons.videocam_outlined,   'Live'),
-      _NavItem(Icons.analytics_rounded,   Icons.analytics_outlined,  'Analyse'),
-      _NavItem(Icons.chat_bubble_rounded, Icons.chat_bubble_outline, 'AI Chat'),
+      _NavItem(Icons.home_rounded,           Icons.home_outlined,            'Home'),
+      _NavItem(Icons.videocam_rounded,       Icons.videocam_outlined,        'Live'),
+      _NavItem(Icons.analytics_rounded,      Icons.analytics_outlined,       'Analyse'),
+      _NavItem(Icons.chat_bubble_rounded,    Icons.chat_bubble_outline,      'AI Chat'),
+      _NavItem(Icons.bar_chart_rounded,      Icons.bar_chart_outlined,       'Progress'), // ← added
     ];
- 
+
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -122,23 +124,22 @@ class _BottomBar extends StatelessWidget {
     );
   }
 }
- 
+
 class _NavItem {
   final IconData activeIcon;
   final IconData icon;
   final String label;
   const _NavItem(this.activeIcon, this.icon, this.label);
 }
- 
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Dashboard — Home tab content
 // ─────────────────────────────────────────────────────────────────────────────
 class _Dashboard extends StatelessWidget {
-  // ✅ Receives callback — no setState called directly here
   final void Function(int index, {String? chatType}) onNavigate;
- 
+
   const _Dashboard({required this.onNavigate});
- 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -146,8 +147,8 @@ class _Dashboard extends StatelessWidget {
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(child: _buildHeader()),
- 
+            SliverToBoxAdapter(child: _buildHeader(context)),
+
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverToBoxAdapter(
@@ -170,16 +171,74 @@ class _Dashboard extends StatelessWidget {
                 ]),
               ),
             ),
- 
+
+            SliverToBoxAdapter(child: const SizedBox(height: 16)),
+
+            // ── Progress tracker card ────────────────────────────────────────
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverToBoxAdapter(
+                child: GestureDetector(
+                  onTap: () => onNavigate(4), // ← navigates to Progress tab
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: AppColors.cyan.withOpacity(0.22), width: 1.5),
+                      boxShadow: [BoxShadow(
+                          color: AppColors.cyan.withOpacity(0.07),
+                          blurRadius: 20, offset: const Offset(0, 8))],
+                    ),
+                    child: Row(children: [
+                      Container(
+                        width: 50, height: 50,
+                        decoration: BoxDecoration(
+                          color: AppColors.cyan.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.bar_chart_rounded,
+                            color: AppColors.cyan, size: 26),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Text('Progress Tracker',
+                                style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700)),
+                            SizedBox(width: 8),
+                            _Badge(label: 'LIFTS', color: AppColors.cyan),
+                          ]),
+                          SizedBox(height: 3),
+                          Text('1RM, BMI & lift history charts',
+                              style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12)),
+                        ],
+                      )),
+                      const Icon(Icons.arrow_forward_ios_rounded,
+                          size: 14, color: AppColors.textMuted),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+
             SliverToBoxAdapter(child: const SizedBox(height: 28)),
- 
+
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverToBoxAdapter(child: _sectionLabel('AI ASSISTANTS')),
             ),
- 
+
             SliverToBoxAdapter(child: const SizedBox(height: 12)),
- 
+
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverList(delegate: SliverChildListDelegate([
@@ -202,9 +261,9 @@ class _Dashboard extends StatelessWidget {
                 ),
               ])),
             ),
- 
+
             SliverToBoxAdapter(child: const SizedBox(height: 28)),
- 
+
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverToBoxAdapter(child: _sectionLabel('QUICK TIPS')),
@@ -214,15 +273,15 @@ class _Dashboard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverToBoxAdapter(child: _TipsRow()),
             ),
- 
+
             SliverToBoxAdapter(child: const SizedBox(height: 32)),
           ],
         ),
       ),
     );
   }
- 
-  Widget _buildHeader() {
+
+  Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -235,23 +294,40 @@ class _Dashboard extends StatelessWidget {
                 style: TextStyle(color: AppColors.cyan, fontSize: 30,
                     fontWeight: FontWeight.w900, letterSpacing: -1)),
           ])),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.green.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.green.withOpacity(0.3)),
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.green.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.green.withOpacity(0.3)),
+              ),
+              child: Row(children: [
+                Container(width: 6, height: 6,
+                    decoration: const BoxDecoration(
+                        color: AppColors.green, shape: BoxShape.circle)),
+                const SizedBox(width: 6),
+                const Text('AI READY',
+                    style: TextStyle(color: AppColors.green, fontSize: 10,
+                        fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+              ]),
             ),
-            child: Row(children: [
-              Container(width: 6, height: 6,
-                  decoration: const BoxDecoration(
-                      color: AppColors.green, shape: BoxShape.circle)),
-              const SizedBox(width: 6),
-              const Text('AI READY',
-                  style: TextStyle(color: AppColors.green, fontSize: 10,
-                      fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-            ]),
-          ),
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SettingsScreen())),
+              child: Container(
+                width: 36, height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: const Icon(Icons.settings_rounded,
+                    color: AppColors.textSecondary, size: 18),
+              ),
+            ),
+          ]),
         ]),
         const SizedBox(height: 6),
         const Text('Your AI-powered squat coach',
@@ -259,14 +335,38 @@ class _Dashboard extends StatelessWidget {
       ]),
     );
   }
- 
+
   Widget _sectionLabel(String t) => Text(t,
       style: const TextStyle(color: AppColors.textMuted, fontSize: 11,
           fontWeight: FontWeight.w700, letterSpacing: 2));
 }
- 
+
 // ─────────────────────────────────────────────────────────────────────────────
-// Hero card
+// Small badge widget used in the Progress card
+// ─────────────────────────────────────────────────────────────────────────────
+class _Badge extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _Badge({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(label,
+          style: TextStyle(
+              color: color, fontSize: 8,
+              fontWeight: FontWeight.w800, letterSpacing: 1)),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Hero card  (unchanged)
 // ─────────────────────────────────────────────────────────────────────────────
 class _HeroCard extends StatelessWidget {
   final String label;
@@ -274,12 +374,12 @@ class _HeroCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
- 
+
   const _HeroCard({
     required this.label, required this.sublabel, required this.icon,
     required this.color, required this.onTap,
   });
- 
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -323,9 +423,9 @@ class _HeroCard extends StatelessWidget {
     );
   }
 }
- 
+
 // ─────────────────────────────────────────────────────────────────────────────
-// Assistant card
+// Assistant card  (unchanged)
 // ─────────────────────────────────────────────────────────────────────────────
 class _AssistantCard extends StatelessWidget {
   final IconData icon;
@@ -334,12 +434,12 @@ class _AssistantCard extends StatelessWidget {
   final String subtitle;
   final String tag;
   final VoidCallback onTap;
- 
+
   const _AssistantCard({
     required this.icon, required this.color, required this.title,
     required this.subtitle, required this.tag, required this.onTap,
   });
- 
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -386,9 +486,9 @@ class _AssistantCard extends StatelessWidget {
     );
   }
 }
- 
+
 // ─────────────────────────────────────────────────────────────────────────────
-// Quick tips row
+// Quick tips row  (unchanged)
 // ─────────────────────────────────────────────────────────────────────────────
 class _TipsRow extends StatelessWidget {
   final _tips = const [
@@ -397,7 +497,7 @@ class _TipsRow extends StatelessWidget {
     _Tip(Icons.accessibility_new_rounded,           AppColors.amber,  'Chest\nupright'),
     _Tip(Icons.monitor_heart_rounded,               AppColors.purple, 'Breathe\nsteadily'),
   ];
- 
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -422,51 +522,48 @@ class _TipsRow extends StatelessWidget {
     );
   }
 }
- 
+
 class _Tip {
   final IconData icon;
   final Color color;
   final String label;
   const _Tip(this.icon, this.color, this.label);
 }
- 
+
 // ─────────────────────────────────────────────────────────────────────────────
-// Chat shell — Nutrition + Rehab toggle
+// Chat shell — Nutrition + Rehab toggle  (unchanged)
 // ─────────────────────────────────────────────────────────────────────────────
 class _ChatShell extends StatefulWidget {
   final String chatType;
   const _ChatShell({required this.chatType});
- 
+
   @override
   State<_ChatShell> createState() => _ChatShellState();
 }
- 
+
 class _ChatShellState extends State<_ChatShell> {
   late String _type;
- 
+
   @override
   void initState() {
     super.initState();
     _type = widget.chatType;
   }
- 
+
   @override
   void didUpdateWidget(_ChatShell old) {
     super.didUpdateWidget(old);
-    // ✅ When parent passes a new chatType (e.g. tapping Rehab on dashboard),
-    //    update the local type so the correct chat is shown
     if (old.chatType != widget.chatType) {
       setState(() => _type = widget.chatType);
     }
   }
- 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Column(children: [
-          // Toggle header
           Container(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             decoration: const BoxDecoration(
@@ -492,7 +589,6 @@ class _ChatShellState extends State<_ChatShell> {
               ),
             ]),
           ),
-          // Active chat body
           Expanded(
             child: _type == 'nutrition'
                 ? const NutritionChat()
@@ -502,7 +598,7 @@ class _ChatShellState extends State<_ChatShell> {
       ),
     );
   }
- 
+
   Widget _pill(String label, String type, Color color) {
     final sel = _type == type;
     return Expanded(
